@@ -3,8 +3,8 @@
 """
 复古粒子字幕 MV · Python 一键构建脚本
 
-对 scripts/build.mjs 的轻量包装：检查依赖、透传参数、构建完成后可直接打开产物。
-若 templates/ 或 scripts/lib/ 缺失，会自动回退到单文件 build_mv.mjs。
+对 build.mjs 的轻量包装：检查依赖、透传参数、构建完成后可直接打开产物。
+若 mv.template.html 或 audio.mjs 等源码缺失，会自动回退到单文件 build_mv.mjs。
 只使用 Python 标准库，无需 pip install。
 
 用法：
@@ -12,7 +12,7 @@
     python generate_mv.py --config mv.config.json
     python generate_mv.py --config mv.config.json --open
 
-参数与 node scripts/build.mjs 完全一致，详见 README.md。
+参数与 node build.mjs 完全一致，详见 README.md。
 """
 
 from __future__ import annotations
@@ -27,13 +27,13 @@ import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-BUILD_SCRIPT = ROOT / "scripts" / "build.mjs"
+BUILD_SCRIPT = ROOT / "build.mjs"
 STANDALONE_SCRIPT = ROOT / "build_mv.mjs"
 MODULAR_FILES = [
-    ROOT / "templates" / "mv.template.html",
-    ROOT / "scripts" / "lib" / "audio.mjs",
-    ROOT / "scripts" / "lib" / "lyrics.mjs",
-    ROOT / "scripts" / "lib" / "themes.mjs",
+    ROOT / "mv.template.html",
+    ROOT / "audio.mjs",
+    ROOT / "lyrics.mjs",
+    ROOT / "themes.mjs",
 ]
 
 

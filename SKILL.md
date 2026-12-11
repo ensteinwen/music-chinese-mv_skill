@@ -38,8 +38,8 @@ node "<SKILL_DIR>/check_install.mjs"
 # 没有 Node 时可用 Python 版：python3 "<SKILL_DIR>/check_install.py"
 ```
 
-- 必须至少有一种构建路径可用：**模块化**（`templates/` + `scripts/lib/` + `scripts/build.mjs`）或**单文件**（`build_mv.mjs`）。
-- 若自检失败：**停止**，把缺失清单原样反馈给用户，请其重新上传完整仓库（保留目录结构）或 `git clone` 后重试。
+- 必须至少有一种构建路径可用：**单文件**（`build_mv.mjs`，正式支持的最小安装）或**模块化**（`mv.template.html` + `audio/lyrics/themes.mjs` + `build.mjs`，可选源码形态）。
+- 若两种都不可用：**停止**，把缺失清单原样反馈给用户，请其补齐 `build_mv.mjs` 或完整仓库。
 - **不要**因为模板或脚本缺失，就按"视效规范"自行重写一套 MV；那会偏离本技能的交付标准与调参口径。
 
 ### 1. 确认素材与目标形态
@@ -52,7 +52,7 @@ node "<SKILL_DIR>/check_install.mjs"
 node -e "console.log(process.version)" && ffmpeg -version | head -1 && ffprobe -version | head -1
 ```
 
-`build.mjs` 内部会调用 `ffprobe` 取真实时长、`ffmpeg` 解码 PCM 计算 RMS 能量包络。**不要手写时长**——时长一律以 `ffprobe` 结果为准。
+构建器内部会调用 `ffprobe` 取真实时长、`ffmpeg` 解码 PCM 计算 RMS 能量包络。**不要手写时长**——时长一律以 `ffprobe` 结果为准。
 
 ### 3. 生成或核对歌词时间轴
 
@@ -61,23 +61,7 @@ node -e "console.log(process.version)" && ffmpeg -version | head -1 && ffprobe -
 
 ### 4. 构建
 
-```bash
-node "<SKILL_DIR>/scripts/build.mjs" \
-  --audio "<歌曲音频绝对路径>" \
-  --lyrics "<歌词绝对路径>" \
-  --title "<歌名>" \
-  --artist "<作者>" \
-  --theme ink-gold --aspect 9:16 \
-  --out "dist/<歌名>_复古粒子MV.html"
-```
-
-或用配置文件（批量生产推荐）：
-
-```bash
-node "<SKILL_DIR>/scripts/build.mjs" --config "<绝对路径>/mv.config.json"
-```
-
-若自检提示模块化文件缺失（`templates/` 或 `scripts/lib/` 不可用），改用根目录单文件构建器，参数完全相同、模板与逻辑已内联：
+默认使用根目录单文件构建器（模板与全部逻辑内联，单文件安装即可运行）：
 
 ```bash
 node "<SKILL_DIR>/build_mv.mjs" \
@@ -88,6 +72,23 @@ node "<SKILL_DIR>/build_mv.mjs" \
   --theme ink-gold --aspect 9:16 \
   --out "dist/<歌名>_复古粒子MV.html"
 ```
+
+若仓库带完整源码目录，也可用 `build.mjs`，参数完全一致：
+
+```bash
+node "<SKILL_DIR>/build.mjs" \
+  --audio "<歌曲音频绝对路径>" \
+  --lyrics "<歌词绝对路径>" \
+  --title "<歌名>" \
+  --artist "<作者>" \
+  --theme ink-gold --aspect 9:16 \
+  --out "dist/<歌名>_复古粒子MV.html"
+
+# 或用配置文件（批量生产推荐）
+node "<SKILL_DIR>/build.mjs" --config "<绝对路径>/mv.config.json"
+```
+
+两种入口任选其一，不要同时跑。
 
 读取控制台输出的 `时长 / 分段 / 人声区间 / 字幕行数 / 体积`，逐项与用户给的信息核对。
 
@@ -153,7 +154,7 @@ node "<SKILL_DIR>/build_mv.mjs" \
 
 - 不手写或沿用上一次 `DUR`；时长一律 `ffprobe` 实测。
 - 不把纯文本歌词的自动对齐结果当成精校成果交付而不提醒用户抽听。
-- 不修改 `templates/mv.template.html` 里的渲染顺序；需要裁剪视效层时，改 `deco.enabled` / 主题参数或在 config 里加开关。
+- 不修改 `mv.template.html` 里的渲染顺序；需要裁剪视效层时，改 `deco.enabled` / 主题参数或在 config 里加开关。
 - 不引入 npm 依赖；本技能只依赖系统已安装的 `ffmpeg/ffprobe` 与 Node 内置模块。
 - 不在未确认授权的情况下把他人完整歌曲内嵌进可分发文件。
 - 不在自检失败时绕开本技能自行重写视效；先补齐文件，或用 `build_mv.mjs` 单文件构建器。
@@ -164,13 +165,13 @@ node "<SKILL_DIR>/build_mv.mjs" \
 - `check_install.mjs` / `check_install.py` — 安装完整性自检（缺失文件 / 空壳 / 工具链）
 - `generate_mv.py` — Python 一键构建脚本（可选包装，参数与 build.mjs 一致）
 - `build_mv.mjs` — 单文件构建器（模板与逻辑内联，无目录依赖）
-- `templates/mv.template.html` — 视效模板（占位符注入，勿直接改产物）
-- `scripts/build.mjs` — 构建主入口
-- `scripts/bundle.mjs` — 生成单文件 `build_mv.mjs`
-- `scripts/lib/audio.mjs` — 时长探测、RMS 包络、转码、base64 内嵌
-- `scripts/lib/lyrics.mjs` — LRC/SRT/纯文本解析、主副歌分段、能量对齐
-- `scripts/lib/themes.mjs` — 5 套主题配色 + 粒子物理/波点场/雨/HUD/装饰参数
-- `reference/tuning.md` — 调参速查与常见问题
-- `examples/mv.config.json` — 配置样例
-- `examples/示例MV.html` — 可直接打开的示例产物
-- `examples/示例说明.md` — 示例素材与重建步骤
+- `mv.template.html` — 视效模板（占位符注入，勿直接改产物）
+- `build.mjs` — 构建主入口
+- `bundle.mjs` — 生成单文件 `build_mv.mjs`
+- `audio.mjs` — 时长探测、RMS 包络、转码、base64 内嵌
+- `lyrics.mjs` — LRC/SRT/纯文本解析、主副歌分段、能量对齐
+- `themes.mjs` — 5 套主题配色 + 粒子物理/波点场/雨/HUD/装饰参数
+- `tuning.md` — 调参速查与常见问题
+- `mv.config.json` — 配置样例
+- `示例MV.html` — 可直接打开的示例产物
+- `示例说明.md` — 示例素材与重建步骤

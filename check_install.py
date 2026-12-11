@@ -26,18 +26,18 @@ ROOT = Path(__file__).resolve().parent
 FILES = [
     ("SKILL.md", 1000, "name:", True),
     ("README.md", 1000, "particle-lyric-mv", False),
-    ("templates/mv.template.html", 10000, "{{CFG_JSON}}", True),
-    ("scripts/build.mjs", 5000, "main();", True),
-    ("scripts/lib/audio.mjs", 3000, "rmsEnvelope", True),
-    ("scripts/lib/lyrics.mjs", 5000, "alignToEnergy", True),
-    ("scripts/lib/themes.mjs", 5000, "THEMES", True),
+    ("mv.template.html", 10000, "{{CFG_JSON}}", False),
+    ("build.mjs", 5000, "main();", False),
+    ("audio.mjs", 3000, "rmsEnvelope", False),
+    ("lyrics.mjs", 5000, "alignToEnergy", False),
+    ("themes.mjs", 5000, "THEMES", False),
     ("build_mv.mjs", 30000, "TEMPLATE_HTML", False),
     ("generate_mv.py", 3000, "def main", False),
     ("check_install.py", 1000, "check_install", False),
     ("check_install.mjs", 1500, "check_install", False),
-    ("examples/demo.lrc", 100, "[00:", False),
-    ("examples/mv.config.json", 200, '"title"', False),
-    ("examples/示例MV.html", 100000, "data:audio", False),
+    ("demo.lrc", 100, "[00:", False),
+    ("mv.config.json", 200, '"title"', False),
+    ("示例MV.html", 100000, "data:audio", False),
 ]
 
 TOOLS = ["node", "ffmpeg", "ffprobe"]
@@ -72,11 +72,11 @@ def main() -> int:
     modular = all(
         by_path[p]["status"] == "OK"
         for p in (
-            "templates/mv.template.html",
-            "scripts/build.mjs",
-            "scripts/lib/audio.mjs",
-            "scripts/lib/lyrics.mjs",
-            "scripts/lib/themes.mjs",
+            "mv.template.html",
+            "build.mjs",
+            "audio.mjs",
+            "lyrics.mjs",
+            "themes.mjs",
         )
     )
     standalone = by_path["build_mv.mjs"]["status"] == "OK"
@@ -106,26 +106,29 @@ def main() -> int:
         print(f"{flag} {rel:<32} {row['detail']}{tag}")
 
     print("-" * 56)
-    print(f"模块化构建  {'可用' if modular else '不可用'}  (templates/ + scripts/lib/)")
+    print(f"模块化构建  {'可用' if modular else '不可用'}  (mv.template.html + audio/lyrics/themes.mjs)")
     print(f"单文件构建  {'可用' if standalone else '不可用'}  (build_mv.mjs)")
     for t in tools:
         print(f"工具链      {t['name']:<8} {'OK  ' if t['ok'] else '缺失'} {t['path']}")
 
     print("-" * 56)
     if ok:
-        print("结论：完整，可构建。")
-        if not modular:
-            print("提示：模块化文件缺失，请重新上传 templates/ 与 scripts/lib/；当前可先用 build_mv.mjs 兜底。")
+        if modular and standalone:
+            print("结论：完整（模块化 + 单文件），可构建。")
+        elif standalone:
+            print("结论：完整（单文件模式），可构建。mv.template.html 与 *.mjs 源码是可选的模块化文件。")
+        else:
+            print("结论：完整（模块化模式），可构建。")
         if not standalone:
-            print("提示：单文件构建器缺失，可运行 node scripts/bundle.mjs 重新生成。")
+            print("提示：单文件构建器缺失，可运行 node bundle.mjs 生成。")
     else:
         print("结论：不可构建，请先补齐缺失文件。")
         if not core:
             print("· SKILL.md 缺失或损坏，请重新上传完整技能包。")
         if not (modular or standalone):
-            print("· 没有任何可用构建路径：需要 templates/ + scripts/lib/ + scripts/build.mjs，")
-            print("  或根目录单文件 build_mv.mjs。")
-            print("· 不要只上传 SKILL.md；GitHub 上传时请保留目录结构。")
+            print("· 没有任何可用构建路径：需要 mv.template.html + audio/lyrics/themes.mjs + build.mjs，")
+            print("  或同目录单文件 build_mv.mjs。")
+            print("· 不要只上传 SKILL.md；本包所有文件需放在同一目录下。")
         if not tools_ok:
             missing = "、".join(t["name"] for t in tools if not t["ok"])
             print(f"· 缺少工具链：{missing}。安装后重试。")

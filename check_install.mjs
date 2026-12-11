@@ -21,17 +21,17 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const FILES = [
   ['SKILL.md', 1000, 'name:', true],
   ['README.md', 1000, 'particle-lyric-mv', false],
-  ['templates/mv.template.html', 10000, '{{CFG_JSON}}', true],
-  ['scripts/build.mjs', 5000, 'main();', true],
-  ['scripts/lib/audio.mjs', 3000, 'rmsEnvelope', true],
-  ['scripts/lib/lyrics.mjs', 5000, 'alignToEnergy', true],
-  ['scripts/lib/themes.mjs', 5000, 'THEMES', true],
+  ['mv.template.html', 10000, '{{CFG_JSON}}', false],
+  ['build.mjs', 5000, 'main();', false],
+  ['audio.mjs', 3000, 'rmsEnvelope', false],
+  ['lyrics.mjs', 5000, 'alignToEnergy', false],
+  ['themes.mjs', 5000, 'THEMES', false],
   ['build_mv.mjs', 30000, 'TEMPLATE_HTML', false],
   ['check_install.py', 1000, 'check_install', false],
   ['generate_mv.py', 3000, 'def main', false],
-  ['examples/demo.lrc', 100, '[00:', false],
-  ['examples/mv.config.json', 200, '"title"', false],
-  ['examples/示例MV.html', 100000, 'data:audio', false],
+  ['demo.lrc', 100, '[00:', false],
+  ['mv.config.json', 200, '"title"', false],
+  ['示例MV.html', 100000, 'data:audio', false],
 ];
 
 const TOOLS = ['ffmpeg', 'ffprobe'];
@@ -71,11 +71,11 @@ function main() {
   const byPath = Object.fromEntries(rows.map((r) => [r.path, r]));
 
   const modular = [
-    'templates/mv.template.html',
-    'scripts/build.mjs',
-    'scripts/lib/audio.mjs',
-    'scripts/lib/lyrics.mjs',
-    'scripts/lib/themes.mjs',
+    'mv.template.html',
+    'build.mjs',
+    'audio.mjs',
+    'lyrics.mjs',
+    'themes.mjs',
   ].every((p) => byPath[p].status === 'OK');
   const standalone = byPath['build_mv.mjs'].status === 'OK';
   const core = byPath['SKILL.md'].status === 'OK';
@@ -98,23 +98,24 @@ function main() {
   });
 
   console.log('-'.repeat(56));
-  console.log(`模块化构建  ${modular ? '可用' : '不可用'}  (templates/ + scripts/lib/)`);
+  console.log(`模块化构建  ${modular ? '可用' : '不可用'}  (mv.template.html + audio/lyrics/themes.mjs)`);
   console.log(`单文件构建  ${standalone ? '可用' : '不可用'}  (build_mv.mjs)`);
   console.log(`工具链      node     ${process.version}`);
   for (const t of tools) console.log(`工具链      ${t.name.padEnd(8)} ${t.ok ? 'OK' : '缺失'}`);
 
   console.log('-'.repeat(56));
   if (ok) {
-    console.log('结论：完整，可构建。');
-    if (!modular) console.log('提示：模块化文件缺失，请重新上传 templates/ 与 scripts/lib/；当前可先用 build_mv.mjs 兜底。');
-    if (!standalone) console.log('提示：单文件构建器缺失，可运行 node scripts/bundle.mjs 重新生成。');
+    if (modular && standalone) console.log('结论：完整（模块化 + 单文件），可构建。');
+    else if (standalone) console.log('结论：完整（单文件模式），可构建。mv.template.html 与 *.mjs 源码是可选的模块化文件。');
+    else console.log('结论：完整（模块化模式），可构建。');
+    if (!standalone) console.log('提示：单文件构建器缺失，可运行 node bundle.mjs 生成。');
   } else {
     console.log('结论：不可构建，请先补齐缺失文件。');
     if (!core) console.log('· SKILL.md 缺失或损坏，请重新上传完整技能包。');
     if (!(modular || standalone)) {
-      console.log('· 没有任何可用构建路径：需要 templates/ + scripts/lib/ + scripts/build.mjs，');
-      console.log('  或根目录单文件 build_mv.mjs。');
-      console.log('· 不要只上传 SKILL.md；GitHub 上传时请保留目录结构。');
+      console.log('· 没有任何可用构建路径：需要 mv.template.html + audio/lyrics/themes.mjs + build.mjs，');
+      console.log('  或同目录单文件 build_mv.mjs。');
+      console.log('· 不要只上传 SKILL.md；本包所有文件需放在同一目录下。');
     }
     if (!toolsOk) console.log(`· 缺少工具链：${tools.filter((t) => !t.ok).map((t) => t.name).join('、')}。安装后重试。`);
     console.log('\n修复后重新运行：node check_install.mjs');

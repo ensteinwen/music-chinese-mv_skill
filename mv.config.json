@@ -1,0 +1,18 @@
+{
+  "audio": "song.m4a",
+  "lyrics": "我爱你不问归期.lrc",
+  "lyricsFormat": "",
+  "title": "我爱你不问归期",
+  "artist": "诗词学长",
+  "composer": "",
+  "lyricist": "",
+  "theme": "cyber-blue",
+  "aspect": "16:9",
+  "out": "我爱你不问归期_复古粒子MV.html",
+  "label": "MV",
+  "seed": 20261209,
+  "embedBitrate": 128,
+  "externalAudio": false,
+  "noDeco": false,
+  "align": { "window": 0.45, "minGap": 0.15 }
+}
