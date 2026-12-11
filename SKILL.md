@@ -31,6 +31,17 @@ description: 把歌曲音频、LRC/SRT/文本歌词与作者信息转成复古�
 
 ## 标准流程
 
+### 0. 安装完整性自检（先做，不可跳过）
+
+```bash
+node "<SKILL_DIR>/check_install.mjs"
+# 没有 Node 时可用 Python 版：python3 "<SKILL_DIR>/check_install.py"
+```
+
+- 必须至少有一种构建路径可用：**模块化**（`templates/` + `scripts/lib/` + `scripts/build.mjs`）或**单文件**（`build_mv.mjs`）。
+- 若自检失败：**停止**，把缺失清单原样反馈给用户，请其重新上传完整仓库（保留目录结构）或 `git clone` 后重试。
+- **不要**因为模板或脚本缺失，就按"视效规范"自行重写一套 MV；那会偏离本技能的交付标准与调参口径。
+
 ### 1. 确认素材与目标形态
 
 先确认三件事，任一不明确就提问：歌词是否带时间戳（决定走"解析"还是"自动对齐"）、交付画幅（小红书竖版通常是 `9:16`）、是否需要离线单文件（决定音频内嵌还是外链）。
@@ -64,6 +75,18 @@ node "<SKILL_DIR>/scripts/build.mjs" \
 
 ```bash
 node "<SKILL_DIR>/scripts/build.mjs" --config "<绝对路径>/mv.config.json"
+```
+
+若自检提示模块化文件缺失（`templates/` 或 `scripts/lib/` 不可用），改用根目录单文件构建器，参数完全相同、模板与逻辑已内联：
+
+```bash
+node "<SKILL_DIR>/build_mv.mjs" \
+  --audio "<歌曲音频绝对路径>" \
+  --lyrics "<歌词绝对路径>" \
+  --title "<歌名>" \
+  --artist "<作者>" \
+  --theme ink-gold --aspect 9:16 \
+  --out "dist/<歌名>_复古粒子MV.html"
 ```
 
 读取控制台输出的 `时长 / 分段 / 人声区间 / 字幕行数 / 体积`，逐项与用户给的信息核对。
@@ -133,13 +156,17 @@ node "<SKILL_DIR>/scripts/build.mjs" --config "<绝对路径>/mv.config.json"
 - 不修改 `templates/mv.template.html` 里的渲染顺序；需要裁剪视效层时，改 `deco.enabled` / 主题参数或在 config 里加开关。
 - 不引入 npm 依赖；本技能只依赖系统已安装的 `ffmpeg/ffprobe` 与 Node 内置模块。
 - 不在未确认授权的情况下把他人完整歌曲内嵌进可分发文件。
+- 不在自检失败时绕开本技能自行重写视效；先补齐文件，或用 `build_mv.mjs` 单文件构建器。
 
 ## 相关文件
 
 - `README.md` — 仓库说明、安装、参数与合规
+- `check_install.mjs` / `check_install.py` — 安装完整性自检（缺失文件 / 空壳 / 工具链）
 - `generate_mv.py` — Python 一键构建脚本（可选包装，参数与 build.mjs 一致）
+- `build_mv.mjs` — 单文件构建器（模板与逻辑内联，无目录依赖）
 - `templates/mv.template.html` — 视效模板（占位符注入，勿直接改产物）
 - `scripts/build.mjs` — 构建主入口
+- `scripts/bundle.mjs` — 生成单文件 `build_mv.mjs`
 - `scripts/lib/audio.mjs` — 时长探测、RMS 包络、转码、base64 内嵌
 - `scripts/lib/lyrics.mjs` — LRC/SRT/纯文本解析、主副歌分段、能量对齐
 - `scripts/lib/themes.mjs` — 5 套主题配色 + 粒子物理/波点场/雨/HUD/装饰参数

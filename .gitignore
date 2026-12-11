@@ -1,0 +1,21 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 依赖（本技能无 npm 依赖，防止误提交）
+node_modules/
+
+# 构建产物（示例产物已单独保留）
+dist/
+*.webm
+*.tmp
+*.log
+
+# 本地配置与素材
+*.local.json
+
+# Python 缓存
+__pycache__/
+*.pyc

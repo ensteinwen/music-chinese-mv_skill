@@ -4,6 +4,7 @@
 复古粒子字幕 MV · Python 一键构建脚本
 
 对 scripts/build.mjs 的轻量包装：检查依赖、透传参数、构建完成后可直接打开产物。
+若 templates/ 或 scripts/lib/ 缺失，会自动回退到单文件 build_mv.mjs。
 只使用 Python 标准库，无需 pip install。
 
 用法：
@@ -27,6 +28,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BUILD_SCRIPT = ROOT / "scripts" / "build.mjs"
+STANDALONE_SCRIPT = ROOT / "build_mv.mjs"
+MODULAR_FILES = [
+    ROOT / "templates" / "mv.template.html",
+    ROOT / "scripts" / "lib" / "audio.mjs",
+    ROOT / "scripts" / "lib" / "lyrics.mjs",
+    ROOT / "scripts" / "lib" / "themes.mjs",
+]
 
 
 def fail(message: str) -> None:
@@ -40,14 +48,27 @@ def safe_name(value: str) -> str:
     return name or "mv"
 
 
+def select_build_script() -> Path:
+    """优先模块化构建器；目录缺失时回退到单文件 build_mv.mjs。"""
+    modular_ok = (
+        BUILD_SCRIPT.is_file()
+        and BUILD_SCRIPT.stat().st_size > 5000
+        and all(p.is_file() and p.stat().st_size > 0 for p in MODULAR_FILES)
+    )
+    if modular_ok:
+        return BUILD_SCRIPT
+    if STANDALONE_SCRIPT.is_file() and STANDALONE_SCRIPT.stat().st_size > 30000:
+        print("▸ 模块化文件不完整，改用单文件构建器 build_mv.mjs", flush=True)
+        return STANDALONE_SCRIPT
+    fail("未找到可用构建路径：请先运行 node check_install.mjs 查看缺失文件。")
+
+
 def check_tools() -> None:
     if not shutil.which("node"):
         fail("未检测到 Node.js（需要 ≥ 18）。请先安装：https://nodejs.org/")
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             fail(f"未检测到 {tool}，无法分析音频。macOS 可执行 brew install ffmpeg。")
-    if not BUILD_SCRIPT.is_file():
-        fail(f"构建脚本缺失：{BUILD_SCRIPT}")
 
 
 def read_config(config_path: Path | None) -> dict:
@@ -103,7 +124,7 @@ def parse_args() -> argparse.Namespace:
 
 def build_command(args: argparse.Namespace) -> list[str]:
     node = shutil.which("node") or "node"
-    cmd = [node, str(BUILD_SCRIPT)]
+    cmd = [node, str(select_build_script())]
 
     if args.config:
         cmd += ["--config", args.config]

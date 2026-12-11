@@ -97,6 +97,29 @@ python3 generate_mv.py --config my.config.json --open
 for f in configs/*.json; do node scripts/build.mjs --config "$f"; done
 ```
 
+## 安装完整性自检
+
+上传或安装后先运行自检，确认目录结构与工具链完整：
+
+```bash
+node check_install.mjs
+# 或
+python3 check_install.py
+```
+
+自检会逐项检查 `templates/`、`scripts/lib/`、`build_mv.mjs` 是否存在且不是空壳文件，并检查 `node / ffmpeg / ffprobe`；退出码 `0` 表示可构建。
+
+若自检提示模块化文件缺失，可使用根目录的**单文件构建器**（模板与全部逻辑已内联，参数完全相同）：
+
+```bash
+node build_mv.mjs \
+  --audio "song.mp3" --lyrics "song.lrc" \
+  --title "歌名" --artist "作者" \
+  --aspect 9:16 --out "dist/mv.html"
+```
+
+`build_mv.mjs` 由 `node scripts/bundle.mjs` 从模板与 `scripts/lib/` 生成；修改源码后请重新生成再发布。
+
 ## 输入契约
 
 | 项 | 必需 | 说明 |
@@ -168,12 +191,16 @@ for f in configs/*.json; do node scripts/build.mjs --config "$f"; done
 particle-lyric-mv/
 ├── SKILL.md                     # 技能定义（Agent 读取的入口）
 ├── README.md                    # 本文件
+├── check_install.mjs            # 安装完整性自检（Node 版）
+├── check_install.py             # 安装完整性自检（Python 版）
 ├── generate_mv.py               # Python 一键构建脚本（可选）
+├── build_mv.mjs                 # 单文件构建器（模板与逻辑内联）
 ├── LICENSE
 ├── templates/
 │   └── mv.template.html         # 视效模板（占位符注入）
 ├── scripts/
 │   ├── build.mjs                # 构建主入口
+│   ├── bundle.mjs               # 生成单文件 build_mv.mjs
 │   └── lib/
 │       ├── audio.mjs            # 时长 / RMS 包络 / 转码 / base64
 │       ├── lyrics.mjs           # LRC/SRT/文本解析、分段、能量对齐
@@ -205,6 +232,32 @@ mkdir -p .trae/skills && cp -r particle-lyric-mv .trae/skills/particle-lyric-mv
 
 之后直接对 Agent 说「把这首歌做成粒子字幕 MV」，并附上音频与歌词即可。
 
+## GitHub 上传检查
+
+GitHub 的 “Add files via upload” **不会解压 zip**，也不会自动补齐目录。上传后仓库根目录至少应包含：
+
+```
+SKILL.md
+README.md
+check_install.mjs
+templates/mv.template.html
+scripts/build.mjs
+scripts/lib/audio.mjs
+scripts/lib/lyrics.mjs
+scripts/lib/themes.mjs
+build_mv.mjs
+```
+
+`examples/`、`reference/`、`assets/`、`generate_mv.py` 建议一并上传。
+
+上传后在本机仓库根目录运行：
+
+```bash
+node check_install.mjs
+```
+
+看到「结论：完整，可构建」再调用技能。若只上传了 `SKILL.md`，Agent 会判定技能不可用，请按自检输出的缺失清单补齐，**不要让它按视效规范自行重写 MV**。
+
 ## 验收清单
 
 构建成功 ≠ 完成，打开产物逐项检查：
@@ -219,6 +272,7 @@ mkdir -p .trae/skills && cp -r particle-lyric-mv .trae/skills/particle-lyric-mv
 
 见 [reference/tuning.md](reference/tuning.md)。高频问题：
 
+- **调用时报缺少 `templates/` 或 `scripts/`**：技能包上传不完整。运行 `node check_install.mjs` 查看缺失清单，按「GitHub 上传检查」补齐；应急可改用 `build_mv.mjs`。
 - **字幕慢半拍**：LRC 时间戳本身偏移，预处理歌词偏移，不要改渲染逻辑。
 - **粒子没散开就换句**：短句多的歌把 `particle.out` 降到 `0.4`。
 - **HTML 太大**：base64 约 ×1.37；用 `--bitrate 96` 或 `--external-audio`。
